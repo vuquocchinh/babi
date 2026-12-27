@@ -345,7 +345,7 @@ let last = performance.now(), nextAuto = last + 5000, tick = 0;
 function frame(now) {
   if ((tick++ & 15) === 0) checkSize();
   if (!W) { requestAnimationFrame(frame); return; }
-  const f = Math.min(3, (now - last) / 16.6); last = now;
+  const fa = Math.min(30, (now - last) / 16.6), f = Math.min(3, fa); last = now;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
 
   for (const b of bg) {
@@ -357,8 +357,8 @@ function frame(now) {
 
   for (const a of actors) {
     if (a.at && now >= a.at) { a.tx = a.nx; a.ty = a.ny; a.tp = a.np; a.at = 0; }
-    const k = reduced ? 1 : Math.min(1, a.k * f);
-    a.x += (a.tx - a.x) * k; a.y += (a.ty - a.y) * k; a.p += (a.tp - a.p) * (reduced ? 1 : Math.min(1, .07 * f));
+    const k = reduced ? 1 : 1 - Math.pow(1 - a.k, fa);
+    a.x += (a.tx - a.x) * k; a.y += (a.ty - a.y) * k; a.p += (a.tp - a.p) * (reduced ? 1 : 1 - Math.pow(.93, fa));
     const tw = reduced ? 1 : .78 + .22 * Math.sin(now * a.s + a.ph);
     ctx.globalAlpha = (a.ha + (1 - a.ha) * a.p) * tw;
     ctx.fillStyle = a.p > .35 ? tint : CREAM;
