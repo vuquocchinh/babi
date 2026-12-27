@@ -247,6 +247,7 @@ function newActor() {
 }
 function setup() {
   W = sky.clientWidth; H = sky.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (!W || !H) { W = H = 0; return; }
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   const skyH = H - LAND * .6;
   bg = Array.from({ length: Math.round(W * skyH / 5600) }, () => ({
@@ -333,8 +334,17 @@ function shoot(x, y) {
   shooting.push({ x, y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, life: 1 });
 }
 
-let last = performance.now(), nextAuto = last + 5000;
+/* Keep the drawing in step with the real size of the screen, however it changes. */
+function checkSize() {
+  const w = sky.clientWidth, h = sky.clientHeight;
+  if (!w || !h || (w === W && h === H)) return;
+  if (w !== W || Math.abs(h - H) > 60) { setup(); cat.x = 0; }
+  else { H = h; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+}
+let last = performance.now(), nextAuto = last + 5000, tick = 0;
 function frame(now) {
+  if ((tick++ & 15) === 0) checkSize();
+  if (!W) { requestAnimationFrame(frame); return; }
   const f = Math.min(3, (now - last) / 16.6); last = now;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
 
@@ -421,7 +431,7 @@ moon.addEventListener("pointerdown", e => {
 let resizeTimer = 0;
 addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (sky.clientWidth !== W || sky.clientHeight !== H) { setup(); cat.x = 0; } }, 200);
+  resizeTimer = setTimeout(checkSize, 200);
 });
 
 setup(); requestAnimationFrame(frame); run();
