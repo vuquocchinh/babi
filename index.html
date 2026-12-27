@@ -164,7 +164,7 @@ const SCENES = [
   { stars: null,                  caption: "Trăng tối nay xụ mặt y như một người anh quen.", hold: 3200 },
   { stars: ["babi ơi"],             caption: "Sao trời gọi babi đó. Anh chỉ góp ý chút xíu thôi.", hold: 3400 },
   { stars: ["đừng dỗi", "nữa nha"], caption: "Cả bầu trời họp rồi, biểu quyết là babi nên hết dỗi.", hold: 4200 },
-  { stars: ["uống matcha", "latte không?"], caption: "Anh bao. Size lớn, khỏi cần năn nỉ.", hold: 4200 },
+  { stars: ["matcha", "latte", "không?"], caption: "Uống không? Anh bao, size lớn, khỏi cần năn nỉ.", hold: 4200 },
   { stars: "heart",               caption: "Trăng cười rồi kìa. Tới lượt babi đó.", hold: 6500, happy: true }
 ];
 
@@ -208,10 +208,11 @@ function buildShapes() {
   const top = Math.max(H * .2, 120), areaH = Math.max(160, H - LAND - 6 - top), w = Math.round(W), h = Math.round(areaH);
   shapes = SCENES.map(sc => {
     if (!sc.stars) return null;
-    let pts;
+    let pts, step;
     if (sc.stars === "heart") {
       const s = Math.min(W * .56, areaH * .66, 280) / 2;
-      pts = sample(w, h, Math.max(3.8, s / 26), c => {
+      step = Math.max(3.8, s / 26);
+      pts = sample(w, h, step, c => {
         c.translate(w / 2, h / 2 - s * .08); c.lineWidth = Math.max(9, s * .17); c.lineJoin = "round";
         heartPath(c, s); c.stroke();
       });
@@ -220,13 +221,16 @@ function buildShapes() {
       probe.font = "800 100px " + FONT;
       const widest = Math.max(...lines.map(l => probe.measureText(l).width));
       const fs = Math.min(124, W * .88 / widest * 100, areaH / (lines.length * 1.3));
-      pts = sample(w, h, Math.min(5, Math.max(3.4, fs / 15)), c => {
+      step = Math.min(5, Math.max(3.4, fs / 15));
+      pts = sample(w, h, step, c => {
         c.font = "800 " + fs + "px " + FONT; c.textAlign = "center"; c.textBaseline = "middle";
         lines.forEach((l, i) => c.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * fs * 1.3));
       });
     }
     while (pts.length > 1300) pts.splice((Math.random() * pts.length) | 0, 1);
-    return pts.map(p => [p[0], p[1] + top]);
+    const out = pts.map(p => [p[0], p[1] + top]);
+    out.r = Math.min(1.6, step * .34);
+    return out;
   });
   const need = Math.max(300, ...shapes.map(s => (s ? s.length : 0)));
   while (actors.length < need) actors.push(newActor());
@@ -317,7 +321,9 @@ function sparklePath(c, x, y, r) {
   c.closePath();
 }
 
+let formR = 1.6;
 function gather(pts) {
+  formR = pts.r || 1.6;
   const now = performance.now(), order = actors.map((_, i) => i).sort(() => Math.random() - .5);
   pts.forEach((p, j) => {
     const a = actors[order[j]]; if (!a) return;
@@ -362,7 +368,7 @@ function frame(now) {
     const tw = reduced ? 1 : .78 + .22 * Math.sin(now * a.s + a.ph);
     ctx.globalAlpha = (a.ha + (1 - a.ha) * a.p) * tw;
     ctx.fillStyle = a.p > .35 ? tint : CREAM;
-    const r = a.hr + (1.6 - a.hr) * a.p;
+    const r = a.hr + (formR - a.hr) * a.p;
     ctx.beginPath(); ctx.arc(a.x, a.y, r, 0, 6.29); ctx.fill();
   }
 
